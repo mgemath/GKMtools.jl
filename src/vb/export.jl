@@ -22,3 +22,7 @@ export total_chern_class
 export tangent_bundle
 export cotangent_bundle
 export projectivization
+export chern_character
+export todd_class
+export todd_classes
+export chi
