@@ -108,4 +108,7 @@ include("quantum_schubert/quantum_schubert.jl")
 
 include("serialization/serialization.jl")
 
+# Drawings
+include("drawings/drawings.jl")
+
 end # module

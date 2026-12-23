@@ -19,6 +19,7 @@ pages = [
             "Properties" => "Generalities/Properties.md",
             "Connections" => "Generalities/Connections.md",
             "Curve Classes" => "Generalities/CurveClasses.md",
+            "Drawings" => "Generalities/Drawings.md",
             # "Operators" => "Generalities/Operators.md",
             "Subgraph" => "Generalities/Subgraph.md",
             "Blowup" => "Generalities/Blowup.md",
