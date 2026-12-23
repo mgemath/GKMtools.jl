@@ -38,6 +38,10 @@ function gkm_2d(w::AbstractMatrix{<:Integer})::GKMGraph
 end
 
 function _gkm_graph_from_weighted_edges(n::Int, r::Int, weighted_edges)
+  return gkm_graph(_gkm_data_from_weighted_edges(n, r, weighted_edges))
+end
+
+function _gkm_data_from_weighted_edges(n::Int, r::Int, weighted_edges)
   g = Graph{Undirected}(n)
   M = free_module(ZZ, r)
   flags = [FlagWeight{ZZRingElem}[] for _ in 1:n]
@@ -53,10 +57,7 @@ function _gkm_graph_from_weighted_edges(n::Int, r::Int, weighted_edges)
     edge_flags[e] = (length(flags[src(e)]), length(flags[dst(e)]))
   end
   labels = Vertex.(string.(1:n))
-  core = GKMCombinatorialData{ZZRingElem,Vertex,FlagWeight{ZZRingElem}}(g, M, labels, flags, edge_flags)
-  return GKMGraph{ZZRingElem,Vertex,FlagWeight{ZZRingElem}}(
-    core, build_gkm_connection(core), create_cohomology(r, n), nothing,
-  )
+  return GKMCombinatorialData{ZZRingElem,Vertex,FlagWeight{ZZRingElem}}(g, M, labels, flags, edge_flags)
 end
 
 function _gkm_2d_with_extra_edges(w::AbstractMatrix{<:Integer}, extra_edges)
