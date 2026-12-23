@@ -64,12 +64,32 @@ makedocs(
     doctest = false,
 )
 
-# Documenter can also automatically deploy documentation to gh-pages.
-# See "Hosting Documentation" and deploydocs() in the Documenter manual
-# for more information.
-deploydocs(
-    repo = "github.com/mgemath/GKMtools.jl.git",
-    devbranch = "master",
-    devurl = "dev",      # the URL for the development branch
-    versions = ["stable" => "v^", "v#.#", "dev" => "dev"]
-)
+# Documenter publishes builds of master to dev/ on the gh-pages branch.
+devbranch = "master"
+devref = "refs/heads/$devbranch"
+
+# Apply the branch-tip check only to GitHub Actions builds of master.
+is_dev_build = get(ENV, "GITHUB_ACTIONS", "") == "true" && get(ENV, "GITHUB_REF", "") == devref
+
+# Check just before deployment so a rerun of an older commit skips publishing.
+deploy_current_build = if is_dev_build
+    # -C runs Git from the repository root. ls-remote reads the ref from origin,
+    # and --exit-code reports a missing ref as an error.
+    remote_ref = readchomp(`git -C $(dirname(@__DIR__)) ls-remote --exit-code origin $devref`)
+    # Git prints the remote commit SHA first, followed by the ref name.
+    ENV["GITHUB_SHA"] == first(split(remote_ref))
+else
+    # Let Documenter decide whether other runs should deploy.
+    true
+end
+
+if deploy_current_build
+    deploydocs(
+        repo = "github.com/mgemath/GKMtools.jl.git",
+        devbranch = devbranch,
+        devurl = "dev",      # the URL for the development branch
+        versions = ["stable" => "v^", "v#.#", "dev" => "dev"]
+    )
+else
+    @info "Skipping dev deployment because the build is no longer at the tip of $devbranch."
+end

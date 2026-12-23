@@ -3,9 +3,17 @@ name: Documentation
 on:
   push:
     branches:
+      # Successful master builds publish the development docs at /dev.
+      - master
       - 'v*'
     tags: ['v*']
   pull_request:
+
+concurrency:
+  # Group this workflow's runs by branch, tag, or pull request ref.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newly queued master run cancels the master run already in progress.
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
 
 jobs:
   build:
