@@ -3,7 +3,8 @@
 ## GKM graphs and related types
 abstract type AbstractGKMGraph{R, V, F} end
 abstract type AbstractStackyGKMGraph{R, V, F} <: AbstractGKMGraph{R, V, F} end
-abstract type AbstractOrbifoldGKMGraph{R, V, F} <: AbstractStackyGKMGraph{R, V, F} end
+abstract type AbstractToricGKMGraph{R, V, F} <: AbstractStackyGKMGraph{R, V, F} end
+abstract type AbstractOrbifoldGKMGraph{R, V, F} <: AbstractToricGKMGraph{R, V, F} end
 
 # Vertex and flag types for GKM graphs
 abstract type AbstractVertex end

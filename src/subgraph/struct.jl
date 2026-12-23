@@ -25,7 +25,7 @@ struct GKMSubgraph{R,V,F} <: AbstractGKMSubgraph{R,V,F}
 end
 
 struct OrbifoldGKMSubgraph{R,V,F} <: AbstractOrbifoldGKMSubgraph{R,V,F}
-  ambient::OrbifoldGKMGraph{R,V,F}
+  ambient::IsotropyGKMGraph{R,V,F}
   graph::OrbifoldGKMGraph{R,V,F}
 
   vertex_to_ambient::Vector{Int}
@@ -48,7 +48,7 @@ function GKMSubgraph(
 end
 
 function OrbifoldGKMSubgraph(
-  ambient::OrbifoldGKMGraph{R,V,F},
+  ambient::IsotropyGKMGraph{R,V,F},
   sub::OrbifoldGKMGraph{R,V,F},
   vertex_to_ambient::AbstractVector{<:Integer},
   flag_to_ambient::AbstractVector{<:AbstractVector{<:Integer}},

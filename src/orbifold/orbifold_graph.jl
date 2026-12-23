@@ -1,5 +1,24 @@
 # This file is part of GKMtools.jl, licensed under the MIT License (MIT).
-struct OrbifoldGKMGraph{R,V,F} <: AbstractOrbifoldGKMGraph{R,V,F}
+function _stacky_graph_fields(core, vertex_isotropy, flag_isotropy, connection)
+  n = nv(core.g)
+  length(vertex_isotropy) == n ||
+    throw(ArgumentError("Number of vertices in core graph does not match length of vertex_isotropy"))
+  length(flag_isotropy) == n ||
+    throw(ArgumentError("Number of vertices in core graph does not match length of flag_isotropy"))
+
+  cohomology = create_cohomology(rank(core.M), n)
+  K = cohomology.localized_coefficient_ring
+  t = gens(K)
+  euler_classes = empty(cohomology.euler_classes)
+  for v in 1:n
+    push!(euler_classes, isempty(t) ? one(K) : _euler_class(core, v, t))
+  end
+  cohomology.euler_classes = euler_classes
+  H2 = Ref{Union{Nothing,OrbifoldGKM_H2}}(nothing)
+  return core, vertex_isotropy, flag_isotropy, cohomology, connection, H2
+end
+
+struct OrbifoldGKMGraph{R,V,F} <: AbstractOrbifoldGKMGraph{R, V, F}
   core::GKMCombinatorialData{R,V,F}
   vertex_isotropy::Vector{OrbifoldVertexIsotropy} # isotropy data for each vertex
   flag_isotropy::Vector{Vector{OrbifoldFlagIsotropy}} # isotropy data for each flag
@@ -7,30 +26,26 @@ struct OrbifoldGKMGraph{R,V,F} <: AbstractOrbifoldGKMGraph{R,V,F}
   cohomology::GKMCohomology # cohomology of the orbifold GKM graph
 
   connection::Connection
-  # H2::GKM_H2
-  H2::Nothing ## TODO: implement H2 for orbifolds
-
-
+  H2::Ref{Union{Nothing,OrbifoldGKM_H2}}
 
   function OrbifoldGKMGraph(core::GKMCombinatorialData{R,V,F}, vertex_isotropy::Vector{OrbifoldVertexIsotropy}, flag_isotropy::Vector{Vector{OrbifoldFlagIsotropy}}, connection::Connection) where {R,V,F}
-    # Check that the number of vertices matches
-    nv(core.g) == length(vertex_isotropy) || throw(ArgumentError("Number of vertices in core graph does not match length of vertex_isotropy"))
-    nv(core.g) == length(flag_isotropy) || throw(ArgumentError("Number of vertices in core graph does not match length of flag_isotropy"))
-    # for v in 1:nv(core.g)
-    #     degree(core.g, v) == length(flag_isotropy[v]) || throw(ArgumentError("Degree of vertex $v does not match length of flag_isotropy[$v]"))
-    # end
+    return new{R,V,F}(_stacky_graph_fields(core, vertex_isotropy, flag_isotropy, connection)...)
+  end
+end
 
-    # Create the cohomology ring for the orbifold GKM graph
-    cohomology = create_cohomology(rank(core.M), nv(core.g))
-    t = gens(cohomology.localized_coefficient_ring)
-    euler_classes = empty(cohomology.euler_classes)
-    for i in 1:nv(core.g)
-      push!(euler_classes, _euler_class(core, i, t))
-    end
-    cohomology.euler_classes = euler_classes
-    # H2 = _GKM_second_homology(core)
-    H2 = nothing
-    return new{R,V,F}(core, vertex_isotropy, flag_isotropy, cohomology, connection, H2)
+"""A toric GKM graph with a nontrivial generic stabilizer."""
+struct ToricGKMGraph{R,V,F} <: AbstractToricGKMGraph{R,V,F}
+  core::GKMCombinatorialData{R,V,F}
+  vertex_isotropy::Vector{OrbifoldVertexIsotropy} # isotropy data for each vertex
+  flag_isotropy::Vector{Vector{OrbifoldFlagIsotropy}} # isotropy data for each flag
+
+  cohomology::GKMCohomology # cohomology of the orbifold GKM graph
+
+  connection::Connection
+  H2::Ref{Union{Nothing,OrbifoldGKM_H2}}
+
+  function ToricGKMGraph(core::GKMCombinatorialData{R,V,F}, vertex_isotropy::Vector{OrbifoldVertexIsotropy}, flag_isotropy::Vector{Vector{OrbifoldFlagIsotropy}}, connection::Connection) where {R,V,F}
+    return new{R,V,F}(_stacky_graph_fields(core, vertex_isotropy, flag_isotropy, connection)...)
   end
 end
 
@@ -42,13 +57,14 @@ end
 
 # --- OrbifoldGKMGraph ---
 
-function Base.show(io::IO, G::OrbifoldGKMGraph)
-  print(io, "OrbifoldGKMGraph with $(nv(G.core.g)) stacky vertices")
+function Base.show(io::IO, G::Union{OrbifoldGKMGraph,ToricGKMGraph})
+  print(io, "$(nameof(typeof(G))) with $(nv(G.core.g)) stacky vertices")
 end
 
-function Base.show(io::IO, ::MIME"text/plain", G::OrbifoldGKMGraph)
+function Base.show(io::IO, ::MIME"text/plain", G::Union{OrbifoldGKMGraph,ToricGKMGraph})
+  kind = G isa OrbifoldGKMGraph ? "Orbifold" : "Toric"
   print(
-    io, "Orbifold GKM graph with $(n_vertices(graph(G))) nodes, valency $(valency(G)) and axial function:"
+    io, "$kind GKM graph with $(n_vertices(graph(G))) nodes, valency $(valency(G)) and axial function:"
   )
   for e in edges(G)
     print(io, "\n$(label(G, src(e))) -> $(label(G, dst(e))) => $(weight(G, e))")
@@ -118,3 +134,7 @@ function Base.convert(
 
   return OrbifoldGKMGraph(G.core, vertex_isotropy, flag_isotropy, G.connection)
 end
+
+
+Base.:(==)(G::ToricGKMGraph, H::ToricGKMGraph) =
+  _same_graph_data(G, H) && _same_orbifold_isotropy_data(G, H)

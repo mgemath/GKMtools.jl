@@ -1,10 +1,9 @@
 @doc raw"""
     stacky_weighted_projective_space_fan(x::Vector{Int})
 
-Takes a vector of positive integer weights `x` and returns:
-1. `ray_mat`: An n x (n+1) matrix where the columns represent the rays.
-2. `inc_mat`: A boolean Incidence matrix (rows = cones, columns = rays),
-              ordered with bigger cones first.
+Takes a vector of positive integer weights `x` and returns a
+`WeightedProjectiveSpace` with one ray per row and an incidence matrix
+whose rows list the cones in decreasing dimension.
 """
 function stacky_weighted_projective_space_fan(x::Vector{Int})
     any(w -> w <= 0, x) && error("Weights must be positive integers.")
@@ -22,9 +21,17 @@ function stacky_weighted_projective_space_fan(x::Vector{Int})
     end
 
     last_ray = -Int.(x[2:end])
-    divisor = gcd(abs.(last_ray)...)
+    divisor = isempty(last_ray) ? 1 : gcd(abs.(last_ray)...)
     for j in 1:n
         ray_mat[n_plus_1, j] = div(last_ray[j], divisor)
+    end
+
+    # For a weighted line, use the rays in the free quotient of the
+    # coordinate lattice. The torsion is recorded in the graph isotropy.
+    if n == 1
+        common = gcd(x[1], x[2])
+        ray_mat[1, 1] = div(x[2], common)
+        ray_mat[2, 1] = -div(x[1], common)
     end
 
     # Incidence matrix: every maximal cone omits one ray, so it is indexed by
@@ -54,4 +61,8 @@ function affine_space_stacky_cone(n::Int)
     n,                       # rank of the ambient lattice
     collect(1:n)             # global ray indices
   )
+end
+
+function Oscar.weighted_projective_space(::Type{GKMGraph}, x::Vector{Int})
+  gkm_graph_of_orbifold_toric(stacky_weighted_projective_space_fan(x))
 end

@@ -90,24 +90,32 @@ end
 
 function gkm_graph_of_orbifold_toric(v::Union{AffineNormalToricVariety, CyclicQuotientSingularity, NormalToricVariety}; big_torus::Bool=true)
   @req is_orbifold(v) "toric variety must be an orbifold"
-  G, labels, flag_rays, edge_flags = _toric_comb_data(v)
-  M, flags, vertex_isotropy, flag_isotropy = _orbifold_isotropy(v, flag_rays; big_torus=big_torus, R=ZZRingElem)
-  connection = build_gkm_connection(GKMCombinatorialData{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(G, M, labels, flags, edge_flags))
-  return OrbifoldGKMGraph{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(GKMCombinatorialData{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(G, M, labels, flags, edge_flags), vertex_isotropy, flag_isotropy, connection)
+  return _toric_gkm_graph(v; big_torus, oscar_type=true)
 end
 
-@doc raw"""
-    gkm_graph_of_orbifold_toric(v::T; big_torus::Bool=true) where {T <: Union{AbstractStackyFan, AbstractStackyCone}}
-
-Construct the GKM graph of the orbifold stacky fan or variety `v`.
 """
-function gkm_graph_of_orbifold_toric(v::T; big_torus::Bool=true) where {T <: Union{AbstractStackyFan, AbstractStackyCone}}
-  
-  G, labels, flag_rays, edge_flags = _toric_comb_data(v, oscar_type=false)
-  M, flags, vertex_isotropy, flag_isotropy = _orbifold_isotropy(v, flag_rays; big_torus=big_torus, R=ZZRingElem)
-  connection = build_gkm_connection(GKMCombinatorialData{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(G, M, labels, flags, edge_flags))
-  # return OrbifoldGKMGraph{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(GKMCombinatorialData{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(G, M, labels, flags, edge_flags), vertex_isotropy, flag_isotropy)
-  return OrbifoldGKMGraph(GKMCombinatorialData{ZZRingElem, ToricVertex, OrbifoldToricFlagWeight{ZZRingElem}}(G, M, labels, flags, edge_flags), vertex_isotropy, flag_isotropy, connection)
+    gkm_graph_of_orbifold_toric(v; big_torus=true)
+
+Construct the GKM graph of a stacky fan or cone. The result is a
+`OrbifoldGKMGraph` when the generic stabilizer is trivial and a
+`ToricGKMGraph` otherwise.
+"""
+function gkm_graph_of_orbifold_toric(v::Union{AbstractStackyFan,AbstractStackyCone}; big_torus::Bool=true)
+  return _toric_gkm_graph(v; big_torus, oscar_type=false)
+end
+
+_has_trivial_generic_stabilizer(v) = true
+_has_trivial_generic_stabilizer(v::StackyFan) = isempty(v.generic_stabilizer)
+_has_trivial_generic_stabilizer(v::WeightedProjectiveSpace) = isone(reduce(gcd, v.w))
+
+function _toric_gkm_graph(v; big_torus, oscar_type)
+  graph, labels, flag_rays, edge_flags = _toric_comb_data(v; oscar_type)
+  M, flags, vertex_isotropy, flag_isotropy = _orbifold_isotropy(v, flag_rays; big_torus)
+  core = GKMCombinatorialData{ZZRingElem,ToricVertex,OrbifoldToricFlagWeight{ZZRingElem}}(
+    graph, M, labels, flags, edge_flags,
+  )
+  graph_type = _has_trivial_generic_stabilizer(v) ? OrbifoldGKMGraph : ToricGKMGraph
+  return graph_type(core, vertex_isotropy, flag_isotropy, build_gkm_connection(core))
 end
 
 ##### Combinatorial data for stacky fans and cones
@@ -185,6 +193,21 @@ function _orbifold_isotropy(v::T, flag_rays::Vector{Vector{Vector{ZZRingElem}}};
   len = length(max_cones)
   rank = big_torus ? n_rays(v) : dim(v)
   M = free_module(ZZ, rank)
+
+  if v isa WeightedProjectiveSpace && dim(v) == 1
+    generic_order = gcd(v.w...)
+    if generic_order > 1
+      return _ineffective_weighted_line_isotropy(v, max_cones, M, generic_order, R; big_torus)
+    end
+  end
+
+  if v isa WeightedProjectiveSpace && dim(v) == 0
+    order = only(v.w)
+    group = order == 1 ? Int[] : [order]
+    isotropy = OrbifoldVertexIsotropy(group, zero_matrix(ZZ, length(group), 0))
+    return M, [OrbifoldToricFlagWeight{R}[]], [isotropy], [OrbifoldFlagIsotropy[]]
+  end
+
   
   flags::Vector{Vector{OrbifoldToricFlagWeight{R}}} = Vector{Vector{OrbifoldToricFlagWeight{R}}}(undef, len)
   vertex_isotropy = Vector{OrbifoldVertexIsotropy}(undef, len)
@@ -273,6 +296,27 @@ function _orbifold_isotropy(v::T, flag_rays::Vector{Vector{Vector{ZZRingElem}}};
     end
   end
   return M, flags, vertex_isotropy, flag_isotropy
+end
+
+function _ineffective_weighted_line_isotropy(X, cones, M, generic_order, ::Type{R}; big_torus) where {R}
+  flags = Vector{OrbifoldToricFlagWeight{R}}[]
+  vertices = OrbifoldVertexIsotropy[]
+  flag_isotropy = Vector{OrbifoldFlagIsotropy}[]
+  for (v, cone) in enumerate(cones)
+    # The chart omits the nonzero Cox coordinate. Its cyclic stabilizer
+    # acts on the remaining coordinate with that coordinate's weight.
+    tangent_coordinate = only(cone.ray_indices)
+    order = X.w[3 - tangent_coordinate]
+    tangent_character = mod(X.w[tangent_coordinate], order)
+    push!(vertices, OrbifoldVertexIsotropy([order], matrix(ZZ, 1, 1, [tangent_character])))
+
+    embedding = matrix(ZZ, 1, 1, [div(order, generic_order)])
+    push!(flag_isotropy, [OrbifoldFlagIsotropy([generic_order], embedding)])
+    push!(flags, [OrbifoldToricFlagWeight{R}(
+      _omega(X, v, 1, M; big_torus), div(order, generic_order),
+    )])
+  end
+  return M, flags, vertices, flag_isotropy
 end
 
 function _invariats_and_weights(_rays, d)

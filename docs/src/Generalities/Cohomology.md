@@ -110,3 +110,31 @@ serialize_polynomial_class
 deserialize_polynomial_class
 Base.:/(::GKMClass, ::Union{Number, Oscar.QQFieldElem, Oscar.ZZRingElem})
 ```
+
+## Chen–Ruan cohomology
+
+For an orbifold GKM graph `X`, construct the rational equivariant Chen–Ruan
+ring with `H = chen_ruan_cohomology(X)`. Its sectors are indexed in the order
+of `H.inertia`. Use `sector_unit(H, k)` for the unit class of sector `k`,
+`chen_ruan_class(H, k, values)` for a class with prescribed restrictions, and
+`sector_age(H, k)` for the sector age. Multiplication applies the Chen–Ruan
+product and `chen_ruan_degree` includes the twice-age shift.
+
+For equivariantly formal inertia sectors, `R = ordinary_chen_ruan_cohomology(H)`
+constructs the ordinary ring. Apply `R(c)` to send an equivariant class `c`
+to the ordinary ring. This takes the quotient of the spline module by the
+positive-degree equivariant parameters.
+
+```@docs
+ChenRuanCohomology
+ChenRuanClass
+chen_ruan_cohomology
+chen_ruan_class
+sector_unit
+chen_ruan_degree
+integrate_chen_ruan
+OrdinaryChenRuanCohomology
+OrdinaryChenRuanClass
+ordinary_chen_ruan_cohomology
+ordinary_chen_ruan_class
+```

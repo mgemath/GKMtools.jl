@@ -520,7 +520,7 @@ function _subgraph_from_selected_flags(ambient::AbstractGKMGraph{C,V,F}, vertex_
   # TODO: add restricted blowup connection when possible
         # build_gkm_connection(data; connection_type="Exceptional divisor")
         build_gkm_connection(data)
-  if ambient isa OrbifoldGKMGraph
+  if ambient isa IsotropyGKMGraph
     vertex_isotropy = [
       let isotropy = ambient.vertex_isotropy[vertex_map[v]]
         OrbifoldVertexIsotropy(

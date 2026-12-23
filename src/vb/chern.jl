@@ -409,22 +409,26 @@ end
 
 @doc raw"""
     chi(E::AbstractGKMVectorBundle)
+    chi(G::AbstractGKMGraph)
 
-Integrate the degree equal to the base dimension of the product of the
-Chern character of `E` and the Todd class of the tangent bundle of its base.
-For a smooth base this gives the Hirzebruch–Riemann–Roch Euler characteristic.
-For an orbifold base this computes the untwisted contribution.
+Return the Euler characteristic of `E`, or of the tangent bundle of `G`.
+For smooth bases, use Hirzebruch–Riemann–Roch. For zero-dimensional orbifold
+bases, count the invariant fiber dimensions. For effective orbifold curves,
+use the degree of the bundle, the Euler characteristic of the coarse
+structure sheaf, and the fractional fiber weights at the stacky points.
+Orbifold bases with nontrivial stabilizers outside this case are unsupported.
 
 # Examples
-In the first example, we calculate the Chern classes of $\mathbb{P}^2$ and its Chern numbers $c_1^2$ and $c_2$.
-```jldoctest chern_class_P2
-julia> E = vector_bundle_O(2, [1]); # O(1) over P²
+```jldoctest
+julia> E = vector_bundle_O(2, [1]);
 
 julia> chi(E)
 3
-``` 
+```
 """
-function Oscar.chi(E::AbstractGKMVectorBundle)
+Oscar.chi(E::AbstractGKMVectorBundle) = _smooth_riemann_roch(E)
+
+function _smooth_riemann_roch(E::AbstractGKMVectorBundle)
   G = baseof(E)
   T = tangent_bundle(G; big_torus=false)
   n = valency(G)
@@ -432,4 +436,104 @@ function Oscar.chi(E::AbstractGKMVectorBundle)
     chern_character(E, k) * todd_class(T, n - k)
     for k in 0:n
   ))
+end
+
+Oscar.chi(G::AbstractGKMGraph) = chi(tangent_bundle(G; big_torus=false))
+
+function Oscar.chi(G::IsotropyGKMGraph)
+  valency(G) == 0 && return 0
+  _has_trivial_vertex_stabilizers(G) && return chi(tangent_bundle(G; big_torus=false))
+  @req valency(G) == 1 "Orbifold Euler characteristic requires an effective orbifold curve"
+
+  # Each edge is a coarse rational curve. Vector fields must vanish at its
+  # stacky points, each of which imposes one condition.
+  stacky_points = count(v -> !isnothing(_curve_stabilizer(G, v)), 1:num_vertices(G))
+  return 3 * length(edges(G)) - stacky_points
+end
+
+function Oscar.chi(E::OrbifoldGKMVectorBundle)
+  G = baseof(E)
+  if valency(G) == 0
+    # Cohomology on a zero-dimensional stack is the invariant part of each fiber.
+    return sum(1:num_vertices(G); init=0) do v
+      orders = G.vertex_isotropy[v].isotropy_group
+      rep = fiber_representation(E, v)
+      count(j -> all(i -> iszero(mod(rep[i, j], orders[i])), eachindex(orders)), 1:rank(E))
+    end
+  end
+  _has_trivial_vertex_stabilizers(G) && return _smooth_riemann_roch(E)
+  @req valency(G) == 1 "Orbifold Euler characteristic requires an effective orbifold curve"
+
+  correction = sum(v -> age(E, v), 1:num_vertices(G); init=QQ(0))
+  # The graph uses coarse tangent weights for integration. Each edge
+  # contributes one to the coarse structure sheaf Euler characteristic.
+  degree = integrate(chern_class(E, 1))
+  return degree + rank(E) * length(edges(G)) - correction
+end
+
+_has_trivial_vertex_stabilizers(G::IsotropyGKMGraph) =
+  all(I -> all(isone, I.isotropy_group), G.vertex_isotropy)
+
+function _curve_stabilizer(G::IsotropyGKMGraph, v::Int)
+  isotropy = G.vertex_isotropy[v]
+  rows = findall(!isone, isotropy.isotropy_group)
+  isempty(rows) && return nothing
+  @req valency(G) == 1 && length(rows) == 1 "Age correction requires an effective orbifold curve"
+
+  row = only(rows)
+  order = ZZ(isotropy.isotropy_group[row])
+  tangent_character = isotropy.tangent_rep[row, 1]
+  @req isone(gcd(tangent_character, order)) "Age correction requires a faithful tangent character"
+  return (; row, order, generator=invmod(tangent_character, order))
+end
+
+"""
+    age(E::OrbifoldGKMVectorBundle, v::Int)
+    age(E::OrbifoldGKMVectorBundle, label::String)
+
+Return the sum of the fractional fiber weights at vertex `v` of an effective
+orbifold curve, using the stabilizer generator that acts with weight one on
+the tangent line.
+"""
+function age(E::OrbifoldGKMVectorBundle, v::Int)
+  @req v>=1 && v<=num_vertices(baseof(E)) "Vertex index out of bounds"
+  stabilizer = _curve_stabilizer(baseof(E), v)
+  isnothing(stabilizer) && return QQ(0)
+
+  (; row, order, generator) = stabilizer
+  rep = fiber_representation(E, v)
+  residue = sum(j -> mod(generator * rep[row, j], order), 1:rank(E); init=ZZ(0))
+  return QQ(residue) / order
+end
+
+"""
+    age(E::OrbifoldGKMVectorBundle, v::Int, element::AbstractVector{<:Integer})
+
+Return the age of the action of a local stabilizer element on the fiber at
+vertex `v`. The entries of `element` are powers of the cyclic generators
+used by `fiber_representation(E, v)`.
+"""
+function age(E::OrbifoldGKMVectorBundle, v::Int, element::AbstractVector{<:Integer})
+  G = baseof(E)
+  @req 1 <= v <= num_vertices(G) "Vertex index out of bounds"
+  orders = G.vertex_isotropy[v].isotropy_group
+  @req length(element) == length(orders) "Expected one exponent per cyclic stabilizer factor"
+
+  rep = fiber_representation(E, v)
+  result = QQ(0)
+  for j in 1:rank(E)
+    exponent = sum(
+      QQ(element[i]) * rep[i, j] / order for (i, order) in enumerate(orders);
+      init=QQ(0),
+    )
+    result += exponent - floor(exponent)
+  end
+  return result
+end
+
+function age(E::OrbifoldGKMVectorBundle, label::String)
+  G = baseof(E)
+  v = findfirst(v -> GKMtools.label(G, v) == label, 1:num_vertices(G))
+  @req !isnothing(v) "No vertex with the given label"
+  return age(E, v)
 end

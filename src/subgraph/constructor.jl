@@ -125,7 +125,7 @@ function _induced_subgraph_from_vertices(
   graph_of_subgraph = _graph_from_subgraph_data(
     ambient, data, vertex_map, flag_map,
   )
-  return ambient isa OrbifoldGKMGraph ?
+  return ambient isa IsotropyGKMGraph ?
          OrbifoldGKMSubgraph(ambient, graph_of_subgraph, vertex_map, flag_map) :
          GKMSubgraph(ambient, graph_of_subgraph, vertex_map, flag_map)
 end
@@ -157,7 +157,7 @@ function _graph_from_subgraph_data(
 end
 
 function _graph_from_subgraph_data(
-  ambient::OrbifoldGKMGraph{R,V,F},
+  ambient::IsotropyGKMGraph{R,V,F},
   data::GKMCombinatorialData{R,V,F},
   vertex_map,
   flag_map,

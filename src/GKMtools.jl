@@ -65,6 +65,9 @@ include("exports.jl")
 # Types
 include("types.jl")
 
+# Existing isotropy-aware methods share the stacky graph interface.
+const IsotropyGKMGraph = AbstractStackyGKMGraph
+
 # Core combinatorial data and graph construction
 include("core/core.jl")
 

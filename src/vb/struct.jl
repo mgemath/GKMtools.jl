@@ -2,7 +2,7 @@ struct OrbifoldGKMVectorBundle{
   R,
   V,
   F,
-  X<:AbstractOrbifoldGKMGraph{R,V,F},
+  X<:IsotropyGKMGraph{R,V,F},
 } <: AbstractOrbifoldGKMVectorBundle{R,V,F}
   base::X
   M::AbstractAlgebra.Generic.FreeModule{R}
@@ -121,7 +121,7 @@ function _same_graph_data(G::AbstractGKMGraph, H::AbstractGKMGraph)
   return true
 end
 
-function _same_orbifold_isotropy_data(G::AbstractOrbifoldGKMGraph, H::AbstractOrbifoldGKMGraph)
+function _same_orbifold_isotropy_data(G::IsotropyGKMGraph, H::IsotropyGKMGraph)
   length(G.vertex_isotropy) == length(H.vertex_isotropy) || return false
   length(G.flag_isotropy) == length(H.flag_isotropy) || return false
 

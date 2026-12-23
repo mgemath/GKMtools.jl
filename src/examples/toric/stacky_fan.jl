@@ -152,7 +152,8 @@ end
 
 function cone_number(X::WeightedProjectiveSpace, n)
   indices = findall(i -> X.incidence_matrix[n, i] == 1, 1:size(X.incidence_matrix, 2))
-  return StackyCone(matrix(ZZ, [X.rays_matrix[i, :] for i in indices]); ambient_rank=dim(X), ray_indices=indices)
+  rays = isempty(indices) ? zero_matrix(ZZ, 0, dim(X)) : matrix(ZZ, [X.rays_matrix[i, :] for i in indices])
+  return StackyCone(rays; ambient_rank=dim(X), ray_indices=indices)
 end
 
 function Base.show(io::IO, X::WeightedProjectiveSpace)

@@ -45,6 +45,7 @@ pages = [
             "Planar Curves (Section 5.4)" => "Article/Planar_curves.md"
         ],
         "Effective GW computations" => "Article/Quantum_Products.md"],
+        "Miscellaneous" => ["Misc/GEOATOMS.md"],
         "References" => "references.md"]
 
 makedocs(

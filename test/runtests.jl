@@ -4,19 +4,30 @@ import Graphs
 include("connection_print_test.jl")
 include("standard_constructions.jl")
 
-#some working examples
-M = free_module(ZZ, 2);
-g = Graph{Undirected}(3);
-add_edge!(g, 1, 2);
-add_edge!(g, 2, 3);
-add_edge!(g, 1, 3);
-de = Dict(edges(g) .=> [zero(M) for _ in n_edges(g)]);
-labs = ["a", "b", "c"];
-G = gkm_graph(g, labs, M, de)
-[G, G]
+@testset "GKM graph from combinatorial data" begin
+    M = free_module(ZZ, 2)
+    x, y = gens(M)
+    g = Graph{Undirected}(3)
+    add_edge!(g, 1, 2)
+    add_edge!(g, 1, 3)
+    add_edge!(g, 2, 3)
 
-de2 = Dict(edges(g) .=> [gens(M)[1] for _ in n_edges(g)]);
-G2 = gkm_graph(g, labs, M, de2)
+    flags = [
+        GKMtools.FlagWeight.([x, y]),
+        GKMtools.FlagWeight.([-x, y - x]),
+        GKMtools.FlagWeight.([-y, x - y]),
+    ]
+    edge_flags = Dict(
+        Edge(1, 2) => (1, 1),
+        Edge(1, 3) => (2, 1),
+        Edge(2, 3) => (2, 2),
+    )
+    core = GKMtools.GKMCombinatorialData(g, M, ["a", "b", "c"], flags, edge_flags)
+    G = gkm_graph(core)
+
+    @test weight(G, Edge(1, 2)) == x
+    @test rank(GKM_second_homology(G).H2) == 1
+end
 
 GKMproj_space(4)
 GKMproj_space(4, label = "a")
@@ -79,8 +90,13 @@ include("GW/effective_classes_test.jl")
 include("GW/matrix_small_test.jl")
 include("GW/twisted_matrix_small_test.jl")
 include("stacky_fan_test.jl")
+include("toric_line_bundle_test.jl")
 include("tangent_bundle_test.jl")
 include("homology_test.jl")
+include("orbifold_homology_test.jl")
+include("inertia_stack_test.jl")
+include("chen_ruan_test.jl")
+include("orbifold_gw_test.jl")
 
 include("quantum_schubert_test.jl")
 

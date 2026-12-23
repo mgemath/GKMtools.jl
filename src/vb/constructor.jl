@@ -32,7 +32,7 @@ function _check_vector_bundle_weights(
   return nothing
 end
 
-function _trivial_fiber_representations(G::AbstractOrbifoldGKMGraph, rank_bundle::Int)
+function _trivial_fiber_representations(G::IsotropyGKMGraph, rank_bundle::Int)
   return [
     zero_matrix(ZZ, length(G.vertex_isotropy[v].isotropy_group), rank_bundle)
     for v in 1:num_vertices(G)
@@ -40,7 +40,7 @@ function _trivial_fiber_representations(G::AbstractOrbifoldGKMGraph, rank_bundle
 end
 
 function _check_fiber_representations(
-  G::AbstractOrbifoldGKMGraph,
+  G::IsotropyGKMGraph,
   fiber_reps::Vector{ZZMatrix},
   rank_bundle::Int,
 )
@@ -70,7 +70,7 @@ the fibre.  For a rank `r` bundle, `fiber_reps[v]` is a matrix with
 fibres.
 """
 function orbifold_vector_bundle(
-  G::AbstractOrbifoldGKMGraph{R,V,F},
+  G::IsotropyGKMGraph{R,V,F},
   M::AbstractAlgebra.Generic.FreeModule{R},
   GMtoM::AbstractAlgebra.Generic.ModuleHomomorphism{R},
   weights::Matrix{AbstractAlgebra.Generic.FreeModuleElem{R}};
@@ -88,7 +88,7 @@ end
 
 @doc raw"""
     orbifold_line_bundle(
-      G::AbstractOrbifoldGKMGraph{R,V,F},
+      G::IsotropyGKMGraph{R,V,F},
       M::AbstractAlgebra.Generic.FreeModule{R},
       GMtoM::AbstractAlgebra.Generic.ModuleHomomorphism{R},
       weights::Vector{AbstractAlgebra.Generic.FreeModuleElem{R}};
@@ -98,7 +98,7 @@ end
 Construct a rank-one equivariant vector bundle over an orbifold GKM graph.
 """
 function orbifold_line_bundle(
-  G::AbstractOrbifoldGKMGraph{R,V,F},
+  G::IsotropyGKMGraph{R,V,F},
   M::AbstractAlgebra.Generic.FreeModule{R},
   GMtoM::AbstractAlgebra.Generic.ModuleHomomorphism{R},
   weights::Vector{AbstractAlgebra.Generic.FreeModuleElem{R}};
@@ -143,7 +143,7 @@ GKM vector bundle of rank 2 over 3 vertices with weights:
 ```
 """
 vector_bundle(
-  G::AbstractOrbifoldGKMGraph,
+  G::IsotropyGKMGraph,
   M::AbstractAlgebra.Generic.FreeModule,
   GMtoM::AbstractAlgebra.Generic.ModuleHomomorphism,
   weights::Matrix{<:AbstractAlgebra.Generic.FreeModuleElem};
@@ -182,7 +182,7 @@ GKM vector bundle of rank 1 over 3 vertices with weights:
 ```
 """
 line_bundle(
-  G::AbstractOrbifoldGKMGraph,
+  G::IsotropyGKMGraph,
   M::AbstractAlgebra.Generic.FreeModule,
   GMtoM::AbstractAlgebra.Generic.ModuleHomomorphism,
   weights::Vector{<:AbstractAlgebra.Generic.FreeModuleElem};
@@ -292,7 +292,7 @@ function _tangent_bundle_data(G::AbstractGKMGraph; big_torus::Bool=true)
   return M, GMtoM, _tangent_bundle_weights(G, GMtoM, scaling_weight)
 end
 
-function _tangent_bundle_fiber_representations(G::AbstractOrbifoldGKMGraph)
+function _tangent_bundle_fiber_representations(G::IsotropyGKMGraph)
   tangent_rank = valency(G)
   reps = Vector{ZZMatrix}(undef, num_vertices(G))
   for v in 1:num_vertices(G)
@@ -357,14 +357,14 @@ function Oscar.cotangent_bundle(G::GKMGraph; big_torus::Bool=true)
 end
 
 """
-    tangent_bundle(G::AbstractOrbifoldGKMGraph; big_torus::Bool=true)
+    tangent_bundle(G::IsotropyGKMGraph; big_torus::Bool=true)
 
 Construct the tangent bundle, preserving the vertex stabilizer representations.
 By default, append one character that scales every fibre weight with weight
 one. Use `big_torus=false` for the tangent bundle over the original torus.
 """
 function Oscar.tangent_bundle(
-  G::AbstractOrbifoldGKMGraph;
+  G::IsotropyGKMGraph;
   big_torus::Bool=true,
 )
   M, GMtoM, weights = _tangent_bundle_data(G; big_torus=big_torus)

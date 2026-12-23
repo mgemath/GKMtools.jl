@@ -4,15 +4,16 @@ using GKMtools
 
 @testset "weighted projective line bundles" begin
   W = stacky_weighted_projective_space_fan([2, 3])
-  @test gkm_graph_of_orbifold_toric(W, small_torus=false) == gkm_graph_of_orbifold_toric(W, small_torus=false)
-  @test gkm_graph_of_orbifold_toric(W, small_torus=false) != gkm_graph_of_orbifold_toric(stacky_weighted_projective_space_fan([1, 2]), small_torus=false)
+  @test gkm_graph_of_orbifold_toric(W; big_torus=true) == gkm_graph_of_orbifold_toric(W; big_torus=true)
+  @test gkm_graph_of_orbifold_toric(W; big_torus=true) != gkm_graph_of_orbifold_toric(stacky_weighted_projective_space_fan([1, 2]); big_torus=true)
   L = line_bundle_O(W, 1)
 
   @test rank(L) == 1
   @test base_ring(GKMtools.lattice(baseof(L))) == QQ
-  @test fiber_weight(L, 1, 1) == -QQ(1, 3) * gens(L.M)[2]
-  @test fiber_weight(L, 2, 1) == -QQ(1, 2) * gens(L.M)[1]
-  @test [Int(fiber_representation(L, v)[1, 1]) for v in vertices(baseof(L))] == [1, 1]
+  @test rank(L.M) == 1
+  @test fiber_weight(L, 1, 1) == QQ(1, 6) * gens(L.M)[1]
+  @test iszero(fiber_weight(L, 2, 1))
+  @test [Int(fiber_representation(L, v)[1, 1]) for v in vertices(baseof(L))] == [2, 1]
 
   Lr2 = line_bundle_O(W, [1, 0])
   Lr1 = line_bundle_O(W, [0, 1])
@@ -23,7 +24,7 @@ using GKMtools
   @test Lr2 != Lr1
 
   Lminus = line_bundle_O(W, -1)
-  @test [Int(fiber_representation(Lminus, v)[1, 1]) for v in vertices(baseof(Lminus))] == [2, 1]
+  @test [Int(fiber_representation(Lminus, v)[1, 1]) for v in vertices(baseof(Lminus))] == [1, 1]
 
   W1234 = stacky_weighted_projective_space_fan([1, 2, 3, 4])
   Ldiv = line_bundle_O(W1234, [1, 0, 1, -1])
@@ -41,6 +42,13 @@ using GKMtools
 
   Lr2 = line_bundle_O(W, [1, 0]) # O(2)
   @test integrate(chern_class(Lr2, 1)) == 1//3
+
+  Lbig = line_bundle_O(W, [1, 0]; big_torus=true)
+  @test Lbig == line_bundle_O(W, 2; big_torus=true)
+  @test rank(Lbig.M) == 2
+  @test fiber_weight(Lbig, 1, 1) == -QQ(2, 3) * gens(Lbig.M)[2]
+  @test fiber_weight(Lbig, 2, 1) == -gens(Lbig.M)[1]
+  @test integrate(chern_class(Lbig, 1)) == 1//3
 
   Lminus = line_bundle_O(W, -1)
   @test integrate(chern_class(Lminus, 1)) == -1//6

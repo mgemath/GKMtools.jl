@@ -1,17 +1,5 @@
-function _maximal_cone_rows(X::WeightedProjectiveSpace)
-  d = dim(X)
-  return findall(i -> sum(X.incidence_matrix[i, :]) == d, 1:size(X.incidence_matrix, 1))
-end
-
-function _fixed_ray_indices(X::WeightedProjectiveSpace)
-  return [
-    only(findall(j -> !X.incidence_matrix[i, j], 1:n_rays(X)))
-    for i in _maximal_cone_rows(X)
-  ]
-end
-
 function _rationalize_orbifold_graph(
-  G::OrbifoldGKMGraph{R,V,OrbifoldToricFlagWeight{R}},
+  G::AbstractToricGKMGraph{R,V,OrbifoldToricFlagWeight{R}},
 ) where {R,V}
   R === QQFieldElem && return G
 
@@ -44,59 +32,64 @@ function _rationalize_orbifold_graph(
     copy(core(G).edge_flags),
   )
   con = build_gkm_connection(data; connection_type = connection_type(G))
-  return OrbifoldGKMGraph(
-    data,
-    copy(G.vertex_isotropy),
-    copy(G.flag_isotropy),
-    con,
-  )
+  graph_type = G isa OrbifoldGKMGraph ? OrbifoldGKMGraph : ToricGKMGraph
+  return graph_type(data, copy(G.vertex_isotropy), copy(G.flag_isotropy), con)
 end
 
 function _wps_line_bundle_fiber_representations(
-  G::AbstractOrbifoldGKMGraph,
+  G::AbstractToricGKMGraph,
+  X::WeightedProjectiveSpace,
   k::Integer,
 )
   reps = Vector{ZZMatrix}(undef, num_vertices(G))
+  normalize_curve = dim(X) == 1 && gcd(X.w...) == 1
   for v in 1:num_vertices(G)
     isotropy = G.vertex_isotropy[v].isotropy_group
     reps[v] = zero_matrix(ZZ, length(isotropy), 1)
     for a in 1:length(isotropy)
-      reps[v][a, 1] = mod(k, isotropy[a])
+      order = isotropy[a]
+      character = ZZ(k)
+      if normalize_curve && order > 1
+        # The toric curve graph uses the generator acting with weight one
+        # on the chart coordinate. The Cox action has the other ray's weight.
+        other_weight = only(filter(!=(order), X.w))
+        character *= invmod(ZZ(other_weight), ZZ(order))
+      end
+      reps[v][a, 1] = mod(character, order)
     end
   end
   return reps
 end
 
-# @doc raw"""
-#     weighted_projective_line_bundle(X::WeightedProjectiveSpace, k::Integer; big_torus=false)
-
-# Return the orbifold GKM line bundle $\mathcal{O}(k)$ on the weighted projective
-# space `X`.
-
-# The default uses the coordinate torus. At the fixed point corresponding to
-# the `i`-th Cox coordinate, the rational torus fibre weight is
-# `-(k / X.w[i]) e_i`; the local stabilizer acts on the fibre by the character
-# `k` modulo the local isotropy factors. Rational characters are necessary for
-# unequal weights and are compatible with the orbifold GKM edge weights.
-# """
 function weighted_projective_line_bundle(
   X::WeightedProjectiveSpace,
   k::Integer;
   big_torus::Bool = false,
 )
-  @req !big_torus "O(k) for weighted projective spaces is currently implemented for the coordinate torus; use big_torus=false"
-
   G = _rationalize_orbifold_graph(
     gkm_graph_of_orbifold_toric(X; big_torus = big_torus),
   )
   M = lattice(G)
-  GMtoM = hom(M, M, gens(M))
-  fixed_ray_indices = _fixed_ray_indices(X)
-  weights = [
-    (QQ(-k) / X.w[i]) * gens(M)[i]
-    for i in fixed_ray_indices
-  ]
-  fiber_reps = _wps_line_bundle_fiber_representations(G, k)
+  basis = gens(M)
+  GMtoM = hom(M, M, basis)
+
+  # Use (k / w₁)D₁ as a rational divisor to compute the local characters.
+  coefficient = QQ(k) / X.w[1]
+  weights = map(maximal_cones(X)) do C
+    coordinates = zeros(QQ, dim(X))
+    ray_index = findfirst(==(1), C.ray_indices)
+    if !isnothing(ray_index)
+      inverse_rays = inv(change_base_ring(QQ, C.rays_matrix))
+      coordinates = [coefficient * inverse_rays[j, ray_index] for j in eachindex(coordinates)]
+    end
+    if big_torus
+      # Pull back along the ray map and normalize the weight at [1:0:…:0].
+      coordinates = [sum(X.rays_matrix[i, j] * coordinates[j] for j in eachindex(coordinates); init=zero(QQ)) for i in eachindex(basis)]
+      coordinates[1] -= coefficient
+    end
+    return sum(i -> coordinates[i] * basis[i], eachindex(basis); init=zero(M))
+  end
+  fiber_reps = _wps_line_bundle_fiber_representations(G, X, k)
   return orbifold_line_bundle(G, M, GMtoM, weights; fiber_reps = fiber_reps)
 end
 
@@ -176,7 +169,8 @@ end
 @doc raw"""
     line_bundle_O(X::WeightedProjectiveSpace, k::Integer; big_torus=false)
 
-Alias for `weighted_projective_line_bundle(X, k; big_torus)`.
+Return the orbifold GKM line bundle $\mathcal{O}(k)$. The default uses
+the fan torus. Set `big_torus=true` to use the Cox torus.
 """
 function line_bundle_O(
   X::WeightedProjectiveSpace,

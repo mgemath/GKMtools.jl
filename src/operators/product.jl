@@ -211,7 +211,7 @@ function *(G1::GKMGraph{R}, G2::GKMGraph{R}) where {R}
   )
 end
 
-function Base.:*(G1::OrbifoldGKMGraph{R}, G2::OrbifoldGKMGraph{R}) where {R}
+function Base.:*(G1::IsotropyGKMGraph{R}, G2::IsotropyGKMGraph{R}) where {R}
   n1, n2 = num_vertices(G1), num_vertices(G2)
   val1, val2 = valency(G1), valency(G2)
   M, f1, f2 = _product_lattice_maps(G1, G2)
