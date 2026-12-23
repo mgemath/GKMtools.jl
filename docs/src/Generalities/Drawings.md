@@ -1,3 +1,7 @@
+```@meta
+DocTestSetup = :(using Oscar, GKMtools)
+```
+
 # Drawings
 
 GKMtools currently implements the drawing-space and admissible components algorithm of [BGHDrawings](@cite) for compact signed GKM graphs with at most one edge between any pair of vertices.
