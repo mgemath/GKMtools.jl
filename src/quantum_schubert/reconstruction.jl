@@ -93,9 +93,9 @@ julia> quantum_schubert_coefficient(Q, 7, 6, 22, (0, 0, 0))
 
 julia> quantum_schubert_product(Q, 7, 6)
 Dict{Tuple{Int64, Tuple{Vararg{Int64}}}, QQFieldElem} with 4 entries:
+  (24, (0, 0, 0)) => 1
   (22, (0, 0, 0)) => 2
   (8, (1, 0, 0))  => 1
-  (24, (0, 0, 0)) => 1
   (9, (1, 0, 0))  => 1
 ```
 """
@@ -129,15 +129,15 @@ julia> Q = quantum_schubert_context(R, S);
 
 julia> quantum_schubert_product(Q, 5, 6)
 Dict{Tuple{Int64, Tuple{Vararg{Int64}}}, QQFieldElem} with 3 entries:
+  (14, (0, 0)) => 1
   (13, (0, 0)) => 1
   (12, (0, 0)) => 1
-  (14, (0, 0)) => 1
 
 julia> quantum_schubert_product(Q, 6, 6)
 Dict{Tuple{Int64, Tuple{Vararg{Int64}}}, QQFieldElem} with 3 entries:
-  (13, (0, 0)) => 2
-  (11, (0, 0)) => 2
   (1, (0, 1))  => 1
+  (11, (0, 0)) => 2
+  (13, (0, 0)) => 2
 ```
 """
 function quantum_schubert_product(Q::QuantumSchubertContext,u,v;max_degree=nothing)

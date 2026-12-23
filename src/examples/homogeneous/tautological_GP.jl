@@ -320,12 +320,12 @@ julia> lambda = fundamental_weight(R, 1);
 
 julia> bd = tautological_bd(lambda, S)
 GKM vector bundle of rank 2 over 6 vertices with weights:
-id: (1, 0, -1), (0, 1, -1)
-s2: (-1, 1, 0), (0, 1, -1)
-s1*s2: (1, -1, 0), (1, 0, -1)
-s2*s1*s2: (-1, 0, 1), (-1, 1, 0)
-s1*s2*s1*s2: (0, -1, 1), (1, -1, 0)
-s2*s1*s2*s1*s2: (0, -1, 1), (-1, 0, 1)
+id: (0, 1, -1), (1, 0, -1)
+s2: (0, 1, -1), (-1, 1, 0)
+s1*s2: (1, 0, -1), (1, -1, 0)
+s2*s1*s2: (-1, 1, 0), (-1, 0, 1)
+s1*s2*s1*s2: (1, -1, 0), (0, -1, 1)
+s2*s1*s2*s1*s2: (-1, 0, 1), (0, -1, 1)
 ```
 ### 2. Grassmannian $G(2,5)$ (Type $A_4$)
 All Grassmannians $G(k, n)$ can be realized as $G/P$ where $G$ is of type $A_{n-1}$ and $P$ is the parabolic subgroup defined by the set excluding only the $k$-th simple root.
@@ -393,18 +393,18 @@ julia> bds = tautological_bd(w, indices_of_S)
 
 julia> E = dual(bds[1]) # use the dual representation to match the tangent-weight convention
 GKM vector bundle of rank 2 over 12 vertices with weights:
-id: (1, 0, 0), (0, 1, 0)
-s2: (1, 0, 0), (0, 0, 1)
-s1*s2: (0, 1, 0), (0, 0, 1)
-s3*s2: (1, 0, 0), (0, 0, -1)
-s1*s3*s2: (0, 1, 0), (0, 0, -1)
-s2*s1*s3*s2: (0, 0, 1), (0, -1, 0)
-s1*s2*s1*s3*s2: (0, 0, 1), (-1, 0, 0)
-s2*s3*s2: (1, 0, 0), (0, -1, 0)
-s1*s2*s3*s2: (0, 1, 0), (-1, 0, 0)
-s3*s2*s1*s3*s2: (0, 0, -1), (0, -1, 0)
-s1*s3*s2*s1*s3*s2: (0, 0, -1), (-1, 0, 0)
-s2*s1*s3*s2*s1*s3*s2: (0, -1, 0), (-1, 0, 0)
+id: (0, 1, 0), (1, 0, 0)
+s2: (0, 0, 1), (1, 0, 0)
+s1*s2: (0, 0, 1), (0, 1, 0)
+s3*s2: (0, 0, -1), (1, 0, 0)
+s1*s3*s2: (0, 0, -1), (0, 1, 0)
+s2*s1*s3*s2: (0, -1, 0), (0, 0, 1)
+s1*s2*s1*s3*s2: (-1, 0, 0), (0, 0, 1)
+s2*s3*s2: (0, -1, 0), (1, 0, 0)
+s1*s2*s3*s2: (-1, 0, 0), (0, 1, 0)
+s3*s2*s1*s3*s2: (0, -1, 0), (0, 0, -1)
+s1*s3*s2*s1*s3*s2: (-1, 0, 0), (0, 0, -1)
+s2*s1*s3*s2*s1*s3*s2: (-1, 0, 0), (0, -1, 0)
 
 julia> plucker = dual(det(E)); # this is the Plucker line bundle, also equal to bds[2]
 

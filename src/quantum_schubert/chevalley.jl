@@ -186,8 +186,8 @@ s2
 
 julia> quantum_chevalley_product(Q, 1, 3)
 Dict{Tuple{Int64, Tuple{Vararg{Int64}}}, QQFieldElem} with 2 entries:
-  (5, (0, 0)) => 1
   (4, (0, 0)) => 1
+  (5, (0, 0)) => 1
 
 julia> quantum_chevalley_product(Q, 2, 3)
 Dict{Tuple{Int64, Tuple{Vararg{Int64}}}, QQFieldElem} with 2 entries:
