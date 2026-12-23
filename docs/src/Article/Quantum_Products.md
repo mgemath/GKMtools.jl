@@ -1,5 +1,10 @@
 # Examples of "Effective Gromov-Witten computations for GKM spaces and a semisimple application"
 
+On this page, we reproduce the quantum product computations whose code was printed explicitly in [HM26](@cite).
+We also provide code to produce the drawings of $G_2/P_2$ and $E_7/P_7$ printed in [HM26; Figure 2.1](@cite).
+
+## Quantum product computations
+
 In this section, we reproduce the quantum product computations whose code was printed explicitly in [HM26](@cite).
 
 ```jldoctest article2_qprod_ex1; setup = :(using Oscar, GKMtools)
@@ -90,4 +95,51 @@ julia> M = twisted_matrix_small_quantum_product(V, classes, basis = my_basis);
 
 julia> discriminant(charpoly(M[1]+M[2]+M[3]))
 -3627077673427665895526400000000000000000000000000
+```
+
+
+## Drawings of exceptional Grassmannians
+
+The following code uses the [drawing feature](@ref Drawings) of GKMtools to reproduce [HM26; Figure 2.1](@cite).
+Note that the authors subsequently adapted the colors, width, and transparency of the edges and added some labels to optimize readability.
+
+The code below also performs an additional sanity check. To write the generated TikZ code to a file, uncomment the lines containing `write`.
+
+#### $G_2/P_2$
+
+```jldoctest article2_g2_drawing; setup = :(using Oscar, GKMtools)
+julia> G2 = generalized_gkm_flag(root_system(:G, 2), [1]);
+
+julia> D2 = positive_drawing_representative(G2);
+
+julia> P2 = GKMDrawingProjection([-5 -6 0; 4 -1 0]);
+
+julia> tikz2 = tikz_drawing(D2, P2; vertex_labels=true, magnitude_labels=false);
+
+julia> # write("G2-P2.tex", tikz2) # uncomment this line to export TikZ to a file
+
+julia> # Sanity check:
+
+julia> (vertices=count(raw"\coordinate ", tikz2), edges=count(raw"\draw ", tikz2))
+(vertices = 6, edges = 15)
+```
+
+#### $E_7/P_7$
+
+```jldoctest article2_e7_drawing; setup = :(using Oscar, GKMtools)
+julia> E7 = generalized_gkm_flag(root_system(:E, 7), 1:6);
+
+julia> D7 = positive_drawing_representative(E7);
+
+julia> P7 = GKMDrawingProjection([ 3  1  0  1 -1  0 -3  0;
+                                  -1  3  2 -1 -1  1 -2  0]);
+
+julia> tikz7 = tikz_drawing(D7, P7; vertex_labels=false, magnitude_labels=false);
+
+julia> # write("E7-P7.tex", tikz7) # uncomment this line to export TikZ to a file
+
+julia> # Sanity check:
+
+julia> (vertices=count(raw"\coordinate ", tikz7), edges=count(raw"\draw ", tikz7))
+(vertices = 56, edges = 756)
 ```
